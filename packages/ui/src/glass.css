@@ -46,12 +46,12 @@
   --ios-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(242, 242, 247, 0.90) 100%);
   --ios-dock-border: rgba(0, 0, 0, 0.08);
   --ios-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --ios-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.18) 100%);
-  --ios-pill-bg-grown: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.02) 100%);
-  --ios-pill-border: rgba(255, 255, 255, 0.85);
-  --ios-pill-border-grown: rgba(255, 255, 255, 0.95);
-  --ios-pill-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 1);
-  --ios-pill-shadow-pressed: 0 24px 48px rgba(0, 0, 0, 0.18), 0 8px 16px rgba(0, 0, 0, 0.10), inset 0 1.5px 1.5px rgba(255, 255, 255, 1);
+  --ios-pill-bg: rgba(255, 255, 255, 0.03);
+  --ios-pill-bg-grown: rgba(255, 255, 255, 0.03);
+  --ios-pill-border: transparent;
+  --ios-pill-border-grown: transparent;
+  --ios-pill-shadow: none;
+  --ios-pill-shadow-pressed: 0 16px 36px rgba(0, 0, 0, 0.15);
   --ios-tab-text: #636366;
   --ios-tab-active: #007aff;
 
@@ -74,13 +74,12 @@
     --dock-pill: var(--dock-pill-dark);
     --dock-pill-border: var(--dock-pill-border-dark);
 
-    --ios-dock-bg: linear-gradient(180deg, rgba(24, 24, 28, 0.75) 0%, rgba(14, 14, 18, 0.85) 100%);
-    --ios-dock-border: rgba(255, 255, 255, 0.10);
-    --ios-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    --ios-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
-    --ios-pill-border: rgba(255, 255, 255, 0.18);
-    --ios-pill-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-    --ios-pill-shadow-pressed: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.5);
+    --ios-pill-bg: rgba(255, 255, 255, 0.03);
+    --ios-pill-bg-grown: rgba(255, 255, 255, 0.03);
+    --ios-pill-border: transparent;
+    --ios-pill-border-grown: transparent;
+    --ios-pill-shadow: none;
+    --ios-pill-shadow-pressed: 0 16px 36px rgba(0, 0, 0, 0.55);
     --ios-tab-text: #8e8e93;
     --ios-tab-active: #0a84ff;
   }
@@ -104,12 +103,12 @@
   --ios-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(242, 242, 247, 0.90) 100%);
   --ios-dock-border: rgba(0, 0, 0, 0.08);
   --ios-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --ios-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.18) 100%);
-  --ios-pill-bg-grown: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.02) 100%);
-  --ios-pill-border: rgba(255, 255, 255, 0.85);
-  --ios-pill-border-grown: rgba(255, 255, 255, 0.95);
-  --ios-pill-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 1);
-  --ios-pill-shadow-pressed: 0 24px 48px rgba(0, 0, 0, 0.18), 0 8px 16px rgba(0, 0, 0, 0.10), inset 0 1.5px 1.5px rgba(255, 255, 255, 1);
+  --ios-pill-bg: rgba(255, 255, 255, 0.03);
+  --ios-pill-bg-grown: rgba(255, 255, 255, 0.03);
+  --ios-pill-border: transparent;
+  --ios-pill-border-grown: transparent;
+  --ios-pill-shadow: none;
+  --ios-pill-shadow-pressed: 0 16px 36px rgba(0, 0, 0, 0.15);
   --ios-tab-text: #636366;
   --ios-tab-active: #007aff;
 }
@@ -132,12 +131,12 @@
   --ios-dock-bg: linear-gradient(180deg, rgba(24, 24, 28, 0.75) 0%, rgba(14, 14, 18, 0.85) 100%);
   --ios-dock-border: rgba(255, 255, 255, 0.10);
   --ios-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  --ios-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 100%);
-  --ios-pill-bg-grown: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
-  --ios-pill-border: rgba(255, 255, 255, 0.22);
-  --ios-pill-border-grown: rgba(255, 255, 255, 0.40);
-  --ios-pill-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-  --ios-pill-shadow-pressed: 0 24px 48px rgba(0, 0, 0, 0.75), 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65);
+  --ios-pill-bg: rgba(255, 255, 255, 0.03);
+  --ios-pill-bg-grown: rgba(255, 255, 255, 0.03);
+  --ios-pill-border: transparent;
+  --ios-pill-border-grown: transparent;
+  --ios-pill-shadow: none;
+  --ios-pill-shadow-pressed: 0 16px 36px rgba(0, 0, 0, 0.55);
   --ios-tab-text: #8e8e93;
   --ios-tab-active: #0a84ff;
 }

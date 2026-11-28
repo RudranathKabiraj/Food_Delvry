@@ -201,7 +201,6 @@ export function PopOutLiquidPill({
           height: isGrown ? grownHeight : restHeight,
           borderRadius: isGrown ? grownRadius : restRadius,
           backgroundColor: isGrown ? 'var(--ios-pill-bg-grown)' : 'var(--ios-pill-bg)',
-          borderColor: isGrown ? 'var(--ios-pill-border-grown)' : 'var(--ios-pill-border)',
           boxShadow: isGrown ? 'var(--ios-pill-shadow-pressed)' : 'var(--ios-pill-shadow)',
         }}
         transition={{
@@ -210,14 +209,16 @@ export function PopOutLiquidPill({
           damping: 26,
           mass: 0.5,
         }}
-        className={`pointer-events-none relative overflow-visible border ${className}`}
+        className={`pointer-events-none relative overflow-visible ${className}`}
         style={{
-          WebkitBackdropFilter: 'saturate(1.5)',
+          border: 'none',
+          outline: 'none',
+          WebkitBackdropFilter: 'saturate(1.4)',
           backdropFilter: maps
             ? isGrown
-              ? `url(#${uid}_grown) saturate(1.6) brightness(1.08)`
-              : `url(#${uid}_rest) saturate(1.5) brightness(1.04)`
-            : 'saturate(1.5)',
+              ? `url(#${uid}_grown) saturate(1.4)`
+              : `url(#${uid}_rest) saturate(1.3)`
+            : 'saturate(1.3)',
           ...(style as any),
         }}
       >
