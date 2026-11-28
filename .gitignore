@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+.expo/
+.turbo/
+.env
+.env.*
+.env.local
+*.log
+coverage/
+.demo-*-state.json
+.demo-store-state.json
+.demo-menu-state.json
+backups/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,36 @@
+name: Daily PostgreSQL Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # Runs daily at 02:00 UTC
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump & compress
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not configured."
+            exit 1
+          fi
+          mkdir -p backups/postgres
+          STAMP=$(date -u +%Y-%m-%dT%H-%M-%SZ)
+          pg_dump --no-owner --no-acl "$DATABASE_URL" | gzip -9 > "backups/postgres/glassbite-${STAMP}.sql.gz"
+          ls -lh backups/postgres/
+
+      - name: Upload encrypted/compressed backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: glassbite-postgres-backup-${{ github.run_id }}
+          path: backups/postgres/*.sql.gz
+          retention-days: 30

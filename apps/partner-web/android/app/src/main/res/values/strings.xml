@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GlassBite Partner</string>
+    <string name="title_activity_main">GlassBite Partner</string>
+    <string name="package_name">com.glassbite.partner</string>
+    <string name="custom_url_scheme">com.glassbite.partner</string>
+</resources>

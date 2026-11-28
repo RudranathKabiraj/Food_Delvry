@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "GlassBite",
+    "slug": "glassbite",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fooddelvry.glassbite"
+    },
+    "android": {
+      "package": "com.fooddelvry.glassbite"
+    }
+  }
+}
