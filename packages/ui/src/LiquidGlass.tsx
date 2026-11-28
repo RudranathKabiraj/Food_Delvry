@@ -98,8 +98,8 @@ export function buildMaps(
       let a = 0;
       if (q.dist >= 0 && q.dist < 3) {
         const dot = q.nx * -0.7071 + q.ny * -0.7071;
-        if (dot > 0) {
-          const I = Math.pow(dot, 2.2);
+        if (dot > 0.45) {
+          const I = Math.pow((dot - 0.45) / 0.55, 3.0);
           a = I * Math.pow(1 - q.dist / 3, 1.3) * specularIntensity;
         }
       }
@@ -236,12 +236,12 @@ export function LiquidGlass({
           overflow: 'hidden',
           borderRadius: radius,
           background: 'transparent',
-          WebkitBackdropFilter: blur > 0 ? `blur(${blur * 3}px) saturate(1.6)` : 'saturate(1.4)',
+          WebkitBackdropFilter: blur > 0 ? `blur(${blur * 3}px) saturate(1.5)` : 'saturate(1.3)',
           backdropFilter: data?.map
-            ? `url(#${uid}) ${blur > 0 ? `blur(${blur}px)` : ''} saturate(1.6) brightness(1.08)`
+            ? `url(#${uid}) ${blur > 0 ? `blur(${blur}px) brightness(1.06)` : ''} saturate(1.5)`
             : blur > 0
-              ? `blur(${blur * 3}px) saturate(1.6)`
-              : 'saturate(1.4)',
+              ? `blur(${blur * 3}px) saturate(1.5)`
+              : 'saturate(1.3)',
           boxShadow: '0 14px 40px rgba(0,0,0,0.15)',
           ...style,
         }}

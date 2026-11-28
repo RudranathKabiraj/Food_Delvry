@@ -21,5 +21,8 @@
   "packageManager": "npm@11.19.0",
   "engines": {
     "node": ">=22.0.0"
+  },
+  "optionalDependencies": {
+    "lightningcss-linux-x64-gnu": "^1.33.0"
   }
 }

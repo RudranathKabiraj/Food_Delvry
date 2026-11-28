@@ -74,6 +74,9 @@
     --dock-pill: var(--dock-pill-dark);
     --dock-pill-border: var(--dock-pill-border-dark);
 
+    --ios-dock-bg: linear-gradient(180deg, rgba(24, 24, 28, 0.75) 0%, rgba(14, 14, 18, 0.85) 100%);
+    --ios-dock-border: rgba(255, 255, 255, 0.10);
+    --ios-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
     --ios-pill-bg: rgba(255, 255, 255, 0.03);
     --ios-pill-bg-grown: rgba(255, 255, 255, 0.03);
     --ios-pill-border: transparent;
