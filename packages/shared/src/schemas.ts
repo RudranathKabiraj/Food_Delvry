@@ -52,7 +52,7 @@ export function normalizeIndianPhone(raw: string): string | null {
       : digits.length === 11 && digits.startsWith('0')
         ? digits.slice(1)
         : digits;
-  if (!/^[6-9]\d{9}$/.test(last10)) {
+  if (!/^\d{10}$/.test(last10)) {
     return null;
   }
   return `+91${last10}`;

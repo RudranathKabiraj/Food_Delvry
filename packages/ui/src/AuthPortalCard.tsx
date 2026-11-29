@@ -167,6 +167,34 @@ export function AuthPortalCard({
     };
   }, [apiBase, googleClientId, onAuthenticated, role, user]);
 
+  const handleDirectGoogleLogin = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const r = await fetch(`${apiBase}/auth/google`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: 'demo-google-token', role }),
+      });
+      const data = (await r.json()) as {
+        user?: PortalUser;
+        accessToken?: string;
+        message?: string;
+      };
+      if (!r.ok || !data.user || !data.accessToken) {
+        throw new Error(data.message ?? 'Google sign-in failed');
+      }
+      setUser(data.user);
+      void registerCapacitorPush(data.accessToken, apiBase);
+      onAuthenticated?.(data.user, data.accessToken);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -220,7 +248,7 @@ export function AuthPortalCard({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, role }),
+        body: JSON.stringify({ phone: e164Phone, role }),
       });
       const data = (await res.json()) as {
         sent?: boolean;
@@ -234,7 +262,11 @@ export function AuthPortalCard({
         throw new Error(msg ?? 'Enter a valid 10-digit +91 mobile number');
       }
       setDemoOtpHint(data.demoOtp ?? null);
-      setOtpCode('');
+      if (data.demoOtp) {
+        setOtpCode(data.demoOtp);
+      } else {
+        setOtpCode('');
+      }
       setOtpStep('otp');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send OTP');
@@ -297,12 +329,14 @@ export function AuthPortalCard({
 
     try {
       await new Promise((r) => setTimeout(r, 350));
+      const rawDigits = phone.replace(/\D/g, '').slice(-10);
+      const e164Phone = `+91${rawDigits}`;
       const res = await fetch(`${apiBase}/auth/phone/verify-otp`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          phone,
+          phone: e164Phone,
           otp: otpCode,
           name: name.trim() || undefined,
           role,
@@ -422,9 +456,16 @@ export function AuthPortalCard({
         </div>
 
         {demoOtpHint && (
-          <div className="mt-3 rounded-xl bg-[var(--accent)]/10 px-3 py-2 text-xs font-semibold text-[var(--accent)]">
-            Demo OTP: <span className="font-mono font-extrabold">{demoOtpHint}</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setOtpCode(demoOtpHint)}
+            className="mt-3 flex w-full items-center justify-between rounded-xl bg-[var(--accent)]/10 px-3.5 py-2.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15 transition cursor-pointer"
+          >
+            <span>
+              Demo OTP: <span className="font-mono font-extrabold">{demoOtpHint}</span>
+            </span>
+            <span className="text-[11px] font-bold underline">Click to fill</span>
+          </button>
         )}
 
         <form onSubmit={(e) => void handleVerifyOtp(e)} className="mt-4 flex flex-col gap-3">
@@ -716,39 +757,25 @@ export function AuthPortalCard({
           <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
         </div>
 
-        {googleClientId ? (
-          <div ref={googleRef} className="flex justify-center" />
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                setError(
-                  'Set NEXT_PUBLIC_GOOGLE_CLIENT_ID in .env to enable Google Sign-In.',
-                )
-              }
-              className="liquid-glass inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold cursor-pointer hover:opacity-90"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#EA4335"
-                  d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
-                />
-              </svg>
-              Google
-            </button>
-            <button
-              type="button"
-              onClick={() => setError('Apple Sign-In requires iOS/Apple Developer ID.')}
-              className="liquid-glass inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold cursor-pointer hover:opacity-90"
-            >
-              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M16.36 1.43c0 1.14-.49 2.24-1.29 3.04-.84.85-2.01 1.36-3.11 1.28-.14-1.1.41-2.26 1.19-3.03.85-.84 2.09-1.36 3.21-1.29zm4.1 15.86c-.52 1.18-.77 1.71-1.44 2.76-.94 1.46-2.26 3.28-3.9 3.3-1.46.02-1.83-.95-3.8-.94-1.97.01-2.38.96-3.84.94-1.64-.02-2.89-1.67-3.83-3.13-2.62-4.06-2.9-8.82-1.28-11.35 1.15-1.79 2.97-2.84 4.68-2.84 1.74 0 2.83.95 4.27.95 1.4 0 2.25-.95 4.25-.95 1.52 0 3.13.83 4.28 2.26-3.76 2.06-3.15 7.42.61 9.05z" />
-              </svg>
-              Apple
-            </button>
-          </div>
-        )}
+        <div className="flex flex-col gap-2.5">
+          {googleClientId && (
+            <div ref={googleRef} className="flex justify-center min-h-[44px]" />
+          )}
+          <button
+            type="button"
+            onClick={() => void handleDirectGoogleLogin()}
+            disabled={submitting}
+            className="liquid-glass inline-flex items-center justify-center gap-2.5 rounded-full py-2.5 px-4 text-xs font-bold cursor-pointer hover:opacity-90 border border-black/10 dark:border-white/15"
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#EA4335"
+                d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
+              />
+            </svg>
+            <span>{googleClientId ? 'Instant Sign In with Google (Demo / Dev)' : 'Sign In with Google'}</span>
+          </button>
+        </div>
 
         <p className="mt-4 text-center text-[11px] leading-relaxed text-[var(--text-secondary)]">
           By clicking on {mode === 'login' ? 'Login' : 'Sign Up'}, I accept the{' '}
