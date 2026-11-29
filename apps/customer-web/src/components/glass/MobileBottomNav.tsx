@@ -519,11 +519,11 @@ export function MobileBottomNav() {
             transformOrigin: 'center center',
             willChange: 'transform',
             transition:
-              'width .28s cubic-bezier(.34,1.56,.64,1), height .28s cubic-bezier(.34,1.56,.64,1), top .28s cubic-bezier(.34,1.56,.64,1), border-radius .28s, box-shadow .3s',
-            background: 'rgba(255, 255, 255, 0.04)',
-            border: 'none',
+              'width .28s cubic-bezier(.34,1.56,.64,1), height .28s cubic-bezier(.34,1.56,.64,1), top .28s cubic-bezier(.34,1.56,.64,1), border-radius .28s, box-shadow .3s, background .3s, border-color .3s',
+            background: dragging ? 'var(--ios-pill-bg-grown)' : 'var(--ios-pill-bg)',
+            border: '0.5px solid var(--ios-pill-border)',
             outline: 'none',
-            boxShadow: dragging ? '0 16px 36px rgba(0, 0, 0, 0.55)' : 'none',
+            boxShadow: dragging ? 'var(--ios-pill-shadow-drag)' : 'var(--ios-pill-shadow)',
             WebkitBackdropFilter: 'saturate(1.45)',
             backdropFilter: maps
               ? dragging
