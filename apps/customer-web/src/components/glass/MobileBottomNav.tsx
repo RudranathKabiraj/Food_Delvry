@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Search, ShoppingBag, User } from 'lucide-react';
 import { useCart } from '@/features/customer/CartContext';
 import { LiquidGlass, buildMaps } from '@food-delvry/ui';
 
-const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
 const GROW = 3; // px the pill sticks out above and below while dragging
 
 export function MobileBottomNav() {
@@ -37,7 +36,13 @@ export function MobileBottomNav() {
   const routeIndex = Math.max(0, items.findIndex((i) => i.active));
 
   const barRef = useRef<HTMLDivElement>(null);
-  const downRef = useRef({ offset: 0, startX: 0, moved: false });
+  const pillRef = useRef<HTMLDivElement>(null);
+  const downRef = useRef({ offset: 0, startX: 0, moved: false, startTime: 0 });
+  const velocityRef = useRef(0); // px / second
+  const lastMoveRef = useRef({ x: 0, time: 0 });
+  const currentCxRef = useRef(0);
+  const springRafRef = useRef<number>(0);
+
   const [barW, setBarW] = useState(360);
   const [active, setActive] = useState(routeIndex);
   const [dragging, setDragging] = useState(false);
@@ -76,14 +81,30 @@ export function MobileBottomNav() {
   const height = dragging ? dragH : restH;
   const top = dragging ? -GROW : INSET;
 
-  const restCx = INSET + active * slotW + slotW / 2;
-  const centerX = dragging ? cx : restCx;
+  const restCxOf = useCallback(
+    (idx: number) => INSET + idx * slotW + slotW / 2,
+    [INSET, slotW],
+  );
 
   const minC = INSET + slotW / 2;
   const maxC = barW - INSET - slotW / 2;
-  const clamp = (v: number) => Math.max(minC, Math.min(maxC, v));
-  const slotOf = (x: number) =>
-    Math.max(0, Math.min(items.length - 1, Math.floor((x - INSET) / slotW)));
+  const clamp = useCallback((v: number) => Math.max(minC, Math.min(maxC, v)), [minC, maxC]);
+  const slotOf = useCallback(
+    (x: number) => Math.max(0, Math.min(items.length - 1, Math.floor((x - INSET) / slotW))),
+    [INSET, slotW, items.length],
+  );
+
+  // Initialize and track rest center position
+  useEffect(() => {
+    const targetCx = restCxOf(active);
+    if (!dragging) {
+      currentCxRef.current = targetCx;
+      setCx(targetCx);
+      if (pillRef.current) {
+        pillRef.current.style.transform = `translate3d(${targetCx - restW / 2}px, 0, 0) scale(1, 1)`;
+      }
+    }
+  }, [active, restCxOf, dragging, restW]);
 
   // Pre-build dual displacement maps & specular rims (zero canvas generation during drag)
   const [maps, setMaps] = useState<{
@@ -93,28 +114,136 @@ export function MobileBottomNav() {
 
   useEffect(() => {
     if (restW <= 0 || restH <= 0 || dragW <= 0 || dragH <= 0) return;
-    const rMaps = buildMaps(Math.round(restW), restH, restH / 2, 5, 0.9);
-    const dMaps = buildMaps(Math.round(dragW), dragH, dragH / 2, 8, 1.4);
+    const rMaps = buildMaps(Math.round(restW), restH, restH / 2, 5, 0.95);
+    const dMaps = buildMaps(Math.round(dragW), dragH, dragH / 2, 8, 1.45);
     setMaps({ rest: rMaps, drag: dMaps });
   }, [restW, restH, dragW, dragH]);
 
+  // =========================================================================
+  // COMPLETE 2ND-ORDER ANALYTIC SPRING PHYSICS SIMULATION (Apple Fluid Spring)
+  // =========================================================================
+  const runSpringAnimation = useCallback(
+    (x0: number, xTarget: number, v0: number) => {
+      cancelAnimationFrame(springRafRef.current);
+
+      // Calibrated Apple Spring constants
+      // Higher stiffness + moderate damping gives energetic, velocity-dependent snap
+      const k = 460; // stiffness
+      const m = 0.52; // mass
+      const c = 26; // damping
+      const omega0 = Math.sqrt(k / m); // ~29.74 rad/s
+      const zeta = c / (2 * Math.sqrt(k * m)); // ~0.84 (underdamped spring with snappy overshoot)
+      const omegaD = omega0 * Math.sqrt(Math.max(0.01, 1 - zeta * zeta)); // ~16.14 rad/s
+
+      // Clamp initial velocity to realistic physical boundaries
+      const boundedV0 = Math.max(-3600, Math.min(3600, v0));
+      const startTime = performance.now();
+
+      const step = () => {
+        const now = performance.now();
+        const t = (now - startTime) / 1000; // time in seconds
+
+        const decay = Math.exp(-zeta * omega0 * t);
+        const cosVal = Math.cos(omegaD * t);
+        const sinVal = Math.sin(omegaD * t);
+        const xOffset = x0 - xTarget;
+        const B = (boundedV0 + zeta * omega0 * xOffset) / omegaD;
+
+        // Position & instantaneous velocity at time t
+        const currentX = xTarget + decay * (xOffset * cosVal + B * sinVal);
+        const currentV =
+          decay *
+          (-zeta * omega0 * (xOffset * cosVal + B * sinVal) +
+            (-xOffset * omegaD * sinVal + B * omegaD * cosVal));
+
+        currentCxRef.current = currentX;
+
+        // Fluid liquid deformation: horizontal stretch and vertical squash based on speed
+        const speed = Math.abs(currentV);
+        const stretchX = 1 + Math.min(0.28, speed / 2800);
+        const stretchY = 1 - Math.min(0.16, speed / 3600);
+
+        if (pillRef.current) {
+          pillRef.current.style.transform = `translate3d(${currentX - restW / 2}px, 0, 0) scale(${stretchX}, ${stretchY})`;
+        }
+
+        // Settling threshold
+        if (t > 0.08 && Math.abs(currentX - xTarget) < 0.25 && speed < 5) {
+          currentCxRef.current = xTarget;
+          setCx(xTarget);
+          if (pillRef.current) {
+            pillRef.current.style.transform = `translate3d(${xTarget - restW / 2}px, 0, 0) scale(1, 1)`;
+          }
+          return;
+        }
+
+        springRafRef.current = requestAnimationFrame(step);
+      };
+
+      springRafRef.current = requestAnimationFrame(step);
+    },
+    [restW],
+  );
+
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!barRef.current) return;
+    cancelAnimationFrame(springRafRef.current);
+
     const rect = barRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const onPill = Math.abs(x - restCx) <= restW / 2;
-    downRef.current = { offset: onPill ? x - restCx : 0, startX: x, moved: false };
+    const currentPillCx = currentCxRef.current || restCxOf(active);
+    const onPill = Math.abs(x - currentPillCx) <= restW / 2;
+
+    downRef.current = {
+      offset: onPill ? x - currentPillCx : 0,
+      startX: x,
+      moved: false,
+      startTime: performance.now(),
+    };
+    velocityRef.current = 0;
+    lastMoveRef.current = { x: e.clientX, time: performance.now() };
+
     barRef.current.setPointerCapture(e.pointerId);
-    setCx(clamp(x - downRef.current.offset));
+    const initialCx = clamp(x - downRef.current.offset);
+    currentCxRef.current = initialCx;
+    setCx(initialCx);
     setDragging(true);
+
+    if (pillRef.current) {
+      pillRef.current.style.transform = `translate3d(${initialCx - dragW / 2}px, 0, 0) scale(1, 1)`;
+    }
   };
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging || !barRef.current) return;
+    const now = performance.now();
+    const dt = (now - lastMoveRef.current.time) / 1000;
+
+    if (dt > 0.003) {
+      const instV = (e.clientX - lastMoveRef.current.x) / dt;
+      // Exponential moving filter to smooth pointer noise while keeping high responsiveness
+      velocityRef.current = velocityRef.current * 0.35 + instV * 0.65;
+      lastMoveRef.current = { x: e.clientX, time: now };
+    }
+
     const rect = barRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    if (Math.abs(x - downRef.current.startX) > 4) downRef.current.moved = true;
-    setCx(clamp(x - downRef.current.offset));
+    if (Math.abs(x - downRef.current.startX) > 4) {
+      downRef.current.moved = true;
+    }
+
+    const newCx = clamp(x - downRef.current.offset);
+    currentCxRef.current = newCx;
+    setCx(newCx);
+
+    // Dynamic fluid stretch while dragging based on hand velocity
+    const speed = Math.abs(velocityRef.current);
+    const stretchX = 1 + Math.min(0.24, speed / 3200);
+    const stretchY = 1 - Math.min(0.14, speed / 4000);
+
+    if (pillRef.current) {
+      pillRef.current.style.transform = `translate3d(${newCx - dragW / 2}px, 0, 0) scale(${stretchX}, ${stretchY})`;
+    }
   };
 
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -124,11 +253,27 @@ export function MobileBottomNav() {
     } catch {
       // ignore if pointer capture already lost
     }
+
+    // Decay velocity if the finger lingered or stopped moving before lifting
+    const timeSinceMove = performance.now() - lastMoveRef.current.time;
+    if (timeSinceMove > 50) {
+      velocityRef.current *= Math.max(0, 1 - (timeSinceMove - 50) / 100);
+    }
+
+    const v0 = velocityRef.current;
     const rect = barRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const nextIdx = slotOf(downRef.current.moved ? cx : x);
+
+    // Projected target: momentum projection for fast flick gestures
+    const projectedX = currentCxRef.current + v0 * 0.13;
+    const nextIdx = slotOf(downRef.current.moved ? projectedX : x);
+
     setActive(nextIdx);
     setDragging(false);
+
+    // Launch complete analytic spring physics to target tab
+    const targetCx = restCxOf(nextIdx);
+    runSpringAnimation(currentCxRef.current, targetCx, downRef.current.moved ? v0 : 0);
 
     const target = items[nextIdx];
     if (target && target.href !== pathname) {
@@ -140,7 +285,7 @@ export function MobileBottomNav() {
 
   const restS0 = 8 * 2;
   const dragS0 = 16 * 2;
-  const fringe = 0.06;
+  const fringe = 0.08;
 
   return (
     <nav
@@ -306,10 +451,10 @@ export function MobileBottomNav() {
         {/* 1. OUTER GLASS BAR (Refracts underlying page content) */}
         <LiquidGlass
           radius={BAR_H / 2}
-          refraction={18}
-          bezel={16}
-          fringe={0.08}
-          specularIntensity={0.45}
+          refraction={22}
+          bezel={18}
+          fringe={0.09}
+          specularIntensity={0.55}
           className="pointer-events-none w-full h-full"
           style={{
             position: 'absolute',
@@ -358,8 +503,9 @@ export function MobileBottomNav() {
           </div>
         ))}
 
-        {/* 3. INNER GLASS PILL (Top Layer - Clear Glass Lens) */}
+        {/* 3. INNER GLASS PILL (Top Layer - Clear Glass Lens with Complete Spring Physics) */}
         <div
+          ref={pillRef}
           className="glass-pill"
           style={{
             position: 'absolute',
@@ -369,20 +515,21 @@ export function MobileBottomNav() {
             width,
             height,
             borderRadius: height / 2, // always height / 2, so no circle
-            transform: `translateX(${centerX - width / 2}px)`,
-            transition: dragging
-              ? `transform .06s linear, width .3s ${SPRING}, height .3s ${SPRING}, top .3s ${SPRING}, border-radius .3s, box-shadow .3s`
-              : `transform .35s ${SPRING}, width .3s ${SPRING}, height .3s ${SPRING}, top .3s ${SPRING}, border-radius .3s, box-shadow .3s`,
-            background: 'rgba(255, 255, 255, 0.03)',
+            transform: `translate3d(${(currentCxRef.current || restCxOf(active)) - width / 2}px, 0, 0) scale(1, 1)`,
+            transformOrigin: 'center center',
+            willChange: 'transform',
+            transition:
+              'width .28s cubic-bezier(.34,1.56,.64,1), height .28s cubic-bezier(.34,1.56,.64,1), top .28s cubic-bezier(.34,1.56,.64,1), border-radius .28s, box-shadow .3s',
+            background: 'rgba(255, 255, 255, 0.04)',
             border: 'none',
             outline: 'none',
             boxShadow: dragging ? '0 16px 36px rgba(0, 0, 0, 0.55)' : 'none',
-            WebkitBackdropFilter: 'saturate(1.4)',
+            WebkitBackdropFilter: 'saturate(1.45)',
             backdropFilter: maps
               ? dragging
-                ? `url(#${uid}_drag) saturate(1.4)`
-                : `url(#${uid}_rest) saturate(1.3)`
-              : 'saturate(1.3)',
+                ? `url(#${uid}_drag) saturate(1.45)`
+                : `url(#${uid}_rest) saturate(1.35)`
+              : 'saturate(1.35)',
             pointerEvents: 'none',
           }}
         >
@@ -395,7 +542,7 @@ export function MobileBottomNav() {
                 pointerEvents: 'none',
                 backgroundImage: dragging ? `url(${maps.drag.spec})` : `url(${maps.rest.spec})`,
                 backgroundSize: '100% 100%',
-                transition: 'background-image 150ms ease, border-radius .3s',
+                transition: 'background-image 150ms ease, border-radius .28s',
               }}
             />
           )}
